@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIFA World Cup 2026 – Kickoff Time Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Tokens ─────────────────────────────────── */
+    :root {
+      --green-deep:   #0d2b1f;
+      --green-mid:    #164a35;
+      --green-pitch:  #1e6b46;
+      --gold:         #c9a84c;
+      --gold-light:   #e8c96a;
+      --white:        #f5f5f0;
+      --white-dim:    rgba(245,245,240,.65);
+      --card-bg:      rgba(22,74,53,.55);
+      --card-border:  rgba(201,168,76,.22);
+      --radius:       12px;
+      --radius-sm:    7px;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'Inter', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--green-deep);
+      color: var(--white);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,.03) 60px,rgba(255,255,255,.03) 61px),
+        repeating-linear-gradient(90deg,transparent,transparent 80px,rgba(255,255,255,.025) 80px,rgba(255,255,255,.025) 81px);
+      pointer-events: none;
+    }
+
+    .page-wrap { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 16px 60px; }
+
+    .ad-slot {
+      width: 100%; min-height: 90px;
+      background: rgba(201,168,76,.06);
+      border: 1px dashed rgba(201,168,76,.3);
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(201,168,76,.5); font-size: .75rem; letter-spacing: .08em;
+      text-transform: uppercase; margin: 20px 0;
+    }
+
+    /* ── Header ── */
+    header { text-align: center; padding: 44px 0 28px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--gold); color: var(--green-deep);
+      font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; padding: 5px 14px; border-radius: 40px;
+      margin-bottom: 18px;
+    }
+    .badge svg { width: 14px; height: 14px; }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.6rem, 8vw, 5rem);
+      line-height: 1; letter-spacing: .04em; color: var(--white);
+    }
+    h1 span { color: var(--gold); }
+    .subtitle { margin-top: 10px; color: var(--white-dim); font-size: .95rem; }
+
+    /* ── Countdown ── */
+    .countdown-wrap {
+      background: linear-gradient(135deg, var(--green-mid) 0%, var(--green-pitch) 100%);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius); padding: 28px 20px; margin: 28px 0;
+      text-align: center; box-shadow: 0 8px 40px rgba(0,0,0,.35);
+    }
+    .countdown-label { font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 18px; }
+    .countdown-grid { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .cd-unit { display: flex; flex-direction: column; align-items: center; min-width: 72px; }
+    .cd-num {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 9vw, 4.2rem); line-height: 1; color: var(--white);
+      background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 10px; width: 80px; height: 80px;
+      display: flex; align-items: center; justify-content: center; letter-spacing: .02em;
+    }
+    .cd-sep { font-family: var(--font-display); font-size: 2.8rem; color: var(--gold); line-height: 80px; padding: 0 2px; align-self: flex-start; }
+    .cd-lbl { font-size: .65rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--white-dim); margin-top: 7px; }
+    .final-note { margin-top: 14px; font-size: .8rem; color: var(--white-dim); }
+    .final-note strong { color: var(--gold-light); }
+
+    /* ── Timezone picker ── */
+    .picker-section { margin: 32px 0 22px; }
+    .picker-section label { display: block; font-size: .8rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+    .tz-select-wrap { position: relative; }
+    .tz-select-wrap::after { content: '▾'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--gold); pointer-events: none; font-size: 1rem; }
+    select#tzSelect {
+      width: 100%; appearance: none;
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      color: var(--white); font-family: var(--font-body); font-size: 1rem;
+      padding: 13px 44px 13px 16px; border-radius: var(--radius-sm);
+      cursor: pointer; transition: border-color .2s; backdrop-filter: blur(6px);
+    }
+    select#tzSelect:focus { outline: none; border-color: var(--gold); }
+    select#tzSelect option { background: var(--green-mid); }
+
+    /* ── Stage sections ── */
+    .stage { margin-bottom: 36px; }
+    .stage-title {
+      font-family: var(--font-display); font-size: 1.45rem; letter-spacing: .08em;
+      color: var(--gold); border-bottom: 1px solid var(--card-border);
+      padding-bottom: 8px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+    }
+
+    /* ── Match card ── */
+    .match-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: var(--radius); padding: 16px 20px; margin-bottom: 10px;
+      backdrop-filter: blur(8px); transition: transform .15s, box-shadow .15s;
+    }
+    .match-card:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,.28); }
+    .match-card.is-final { border-color: var(--gold); background: rgba(201,168,76,.12); }
+
+    .match-teams { font-size: 1.05rem; font-weight: 700; color: var(--white); margin-bottom: 8px; line-height: 1.3; }
+    .match-meta { font-size: .78rem; color: var(--white-dim); margin-bottom: 10px; }
+    .match-meta span { margin-right: 12px; }
+
+    .times-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .time-chip {
+      display: flex; flex-direction: column;
+      background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1);
+      border-radius: var(--radius-sm); padding: 8px 14px; flex: 1; min-width: 130px;
+    }
+    .time-chip.gold { border-color: rgba(201,168,76,.45); background: rgba(201,168,76,.1); }
+    .chip-city { font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--white-dim); margin-bottom: 3px; }
+    .chip-city.gold-text { color: var(--gold); }
+    .chip-time { font-family: var(--font-display); font-size: 1.35rem; letter-spacing: .03em; color: var(--white); }
+    .chip-time.gold { color: var(--gold-light); }
+    .chip-date { font-size: .7rem; color: var(--white-dim); margin-top: 1px; }
+
+    /* ── Result badge ── */
+    .result-badge {
+      display: inline-block; background: rgba(201,168,76,.18);
+      border: 1px solid rgba(201,168,76,.4); color: var(--gold-light);
+      font-size: .72rem; font-weight: 700; letter-spacing: .06em;
+      padding: 3px 10px; border-radius: 20px; margin-left: 8px; vertical-align: middle;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; padding: 20px 0 10px;
+      font-size: .75rem; color: rgba(245,245,240,.35);
+      border-top: 1px solid var(--card-border);
+    }
+
+    @media (max-width: 520px) {
+      .cd-num { width: 64px; height: 64px; font-size: 2.2rem; }
+      .cd-sep { font-size: 2rem; line-height: 64px; }
+      .cd-unit { min-width: 60px; }
+      .time-chip { min-width: 110px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+
+<!-- AdSense Code Place -->
+
+<div class="page-wrap">
+
+  <header>
+    <div class="badge">
+      <svg viewBox="0 0 20 20" fill="currentColor"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M10 2a8 8 0 0 1 0 16A8 8 0 0 1 10 2zm0 3l-1.5 4h-3l2.5 2-1 3.5L10 12l3 2.5-1-3.5 2.5-2h-3L10 5z" fill="currentColor"/></svg>
+      USA · Canada · Mexico
+    </div>
+    <h1>FIFA World Cup<br/><span>2026</span></h1>
+    <p class="subtitle">Kickoff Time Converter — Never miss a match, wherever you are.</p>
+  </header>
+
+  <!-- Countdown to Final -->
+  <div class="countdown-wrap">
+    <div class="countdown-label">⏱ Time Until The World Cup Final</div>
+    <div class="countdown-grid">
+      <div class="cd-unit"><div class="cd-num" id="cd-d">--</div><div class="cd-lbl">Days</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit"><div class="cd-num" id="cd-h">--</div><div class="cd-lbl">Hours</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit"><div class="cd-num" id="cd-m">--</div><div class="cd-lbl">Mins</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-unit"><div class="cd-num" id="cd-s">--</div><div class="cd-lbl">Secs</div></div>
+    </div>
+    <p class="final-note">🏆 <strong>World Cup Final</strong> — MetLife Stadium, New Jersey · Sun Jul 19, 2026 · 3:00 PM ET</p>
+  </div>
+
+  <!-- Timezone Picker -->
+  <div class="picker-section">
+    <label for="tzSelect">🌍 Select Your City / Timezone</label>
+    <div class="tz-select-wrap">
+      <select id="tzSelect">
+        <option value="America/New_York">🇺🇸 New York / Miami / Philadelphia (ET)</option>
+        <option value="America/Chicago">🇺🇸 Chicago / Dallas / Kansas City (CT)</option>
+        <option value="America/Denver">🇺🇸 Denver (MT)</option>
+        <option value="America/Los_Angeles">🇺🇸 Los Angeles / Seattle (PT)</option>
+        <option value="America/Toronto">🇨🇦 Toronto (ET)</option>
+        <option value="America/Vancouver">🇨🇦 Vancouver (PT)</option>
+        <option value="America/Mexico_City">🇲🇽 Mexico City / Guadalajara (CT)</option>
+        <option value="America/Sao_Paulo">🇧🇷 São Paulo (BRT)</option>
+        <option value="America/Buenos_Aires">🇦🇷 Buenos Aires (ART)</option>
+        <option value="America/Bogota">🇨🇴 Bogotá (COT)</option>
+        <option value="Europe/London">🇬🇧 London (BST)</option>
+        <option value="Europe/Paris">🇫🇷 Paris (CEST)</option>
+        <option value="Europe/Berlin">🇩🇪 Berlin (CEST)</option>
+        <option value="Europe/Madrid">🇪🇸 Madrid (CEST)</option>
+        <option value="Europe/Rome">🇮🇹 Rome (CEST)</option>
+        <option value="Europe/Lisbon">🇵🇹 Lisbon (WEST)</option>
+        <option value="Europe/Amsterdam">🇳🇱 Amsterdam (CEST)</option>
+        <option value="Africa/Lagos">🇳🇬 Lagos (WAT)</option>
+        <option value="Africa/Nairobi">🇰🇪 Nairobi (EAT)</option>
+        <option value="Africa/Johannesburg">🇿🇦 Johannesburg (SAST)</option>
+        <option value="Africa/Casablanca">🇲🇦 Casablanca (WET)</option>
+        <option value="Asia/Riyadh">🇸🇦 Riyadh (AST)</option>
+        <option value="Asia/Dubai">🇦🇪 Dubai (GST)</option>
+        <option value="Asia/Karachi">🇵🇰 Karachi (PKT)</option>
+        <option value="Asia/Kolkata">🇮🇳 New Delhi (IST)</option>
+        <option value="Asia/Dhaka">🇧🇩 Dhaka (BST)</option>
+        <option value="Asia/Bangkok">🇹🇭 Bangkok (ICT)</option>
+        <option value="Asia/Shanghai">🇨🇳 Beijing / Shanghai (CST)</option>
+        <option value="Asia/Tokyo">🇯🇵 Tokyo (JST)</option>
+        <option value="Asia/Seoul">🇰🇷 Seoul (KST)</option>
+        <option value="Asia/Singapore">🇸🇬 Singapore (SGT)</option>
+        <option value="Australia/Sydney">🇦🇺 Sydney (AEST)</option>
+        <option value="Pacific/Auckland">🇳🇿 Auckland (NZST)</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="scheduleContainer"></div>
+
+  <footer>
+    All times are automatically converted from official UTC kickoff times. Schedule source: FIFA.com<br/>
+    FIFA World Cup 2026 • USA · Canada · Mexico · June 11 – July 19, 2026
+  </footer>
+
+</div>
+
+<!-- AdSense Code Place -->
+
+<script>
+/* ============================================================
+   OFFICIAL MATCH DATA
+   All utcDateTime values are in UTC, derived from official
+   Eastern Time kickoffs published by FIFA / ESPN / CBS Sports.
+
+   ET = UTC-4 (EDT in summer)
+   CT = UTC-5 (CDT in summer)
+   PT = UTC-7 (PDT in summer)
+   Mexico City CT = UTC-5 (CDT in summer)
+   Vancouver PT = UTC-7 (PDT in summer)
+   Toronto ET = UTC-4 (EDT in summer)
+   ============================================================ */
+
+const MATCHES = [
+
+  /* ── OPENING MATCH ──────────────────────────────────────── */
+  {
+    stage: "⚽ Opening Match",
+    matches: [
+      {
+        id: 1,
+        teams: "Mexico vs. South Africa",
+        result: "Mexico 2–0",
+        utcDateTime: "2026-06-11T20:00:00Z", // 3:00 PM ET / 2:00 PM CT / 1:00 PM CST Mexico City
+        venue: "Estadio Azteca, Mexico City",
+        hostTz: "America/Mexico_City",
+        hostCityLabel: "Mexico City"
+      }
+    ]
+  },
+
+  /* ── GROUP STAGE — SELECTED KEY FIXTURES ─────────────────── */
+  {
+    stage: "🔵 Group Stage — Key Fixtures",
+    matches: [
+      {
+        id: 10,
+        teams: "Canada vs. Bosnia & Herzegovina",
+        result: "1–1 Draw",
+        utcDateTime: "2026-06-13T00:00:00Z", // Fri Jun 12, 8:00 PM ET
+        venue: "BMO Field, Toronto",
+        hostTz: "America/Toronto",
+        hostCityLabel: "Toronto"
+      },
+      {
+        id: 11,
+        teams: "USA vs. Paraguay",
+        result: "USA 4–1",
+        utcDateTime: "2026-06-13T03:00:00Z", // Fri Jun 12, 11:00 PM ET
+        venue: "SoFi Stadium, Los Angeles",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Los Angeles"
+      },
+      {
+        id: 12,
+        teams: "Brazil vs. Morocco",
+        result: "",
+        utcDateTime: "2026-06-13T22:00:00Z", // Sat Jun 13, 6:00 PM ET
+        venue: "MetLife Stadium, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York"
+      },
+      {
+        id: 13,
+        teams: "Germany vs. Curaçao",
+        result: "",
+        utcDateTime: "2026-06-14T17:00:00Z", // Sun Jun 14, 1:00 PM ET
+        venue: "NRG Stadium, Houston",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Houston"
+      },
+      {
+        id: 14,
+        teams: "Netherlands vs. Japan",
+        result: "",
+        utcDateTime: "2026-06-14T20:00:00Z", // Sun Jun 14, 4:00 PM ET
+        venue: "AT&T Stadium, Arlington (Dallas)",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Dallas"
+      },
+      {
+        id: 15,
+        teams: "Spain vs. Cape Verde",
+        result: "",
+        utcDateTime: "2026-06-15T16:00:00Z", // Mon Jun 15, 12:00 PM ET
+        venue: "Mercedes-Benz Stadium, Atlanta",
+        hostTz: "America/New_York",
+        hostCityLabel: "Atlanta"
+      },
+      {
+        id: 16,
+        teams: "France vs. Senegal",
+        result: "",
+        utcDateTime: "2026-06-16T19:00:00Z", // Tue Jun 16, 3:00 PM ET
+        venue: "MetLife Stadium, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York"
+      },
+      {
+        id: 17,
+        teams: "Argentina vs. Algeria",
+        result: "",
+        utcDateTime: "2026-06-17T01:00:00Z", // Tue Jun 16, 9:00 PM ET
+        venue: "Arrowhead Stadium, Kansas City",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Kansas City"
+      },
+      {
+        id: 18,
+        teams: "England vs. Croatia",
+        result: "",
+        utcDateTime: "2026-06-17T20:00:00Z", // Wed Jun 17, 4:00 PM ET
+        venue: "AT&T Stadium, Arlington (Dallas)",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Dallas"
+      },
+      {
+        id: 19,
+        teams: "Portugal vs. DR Congo",
+        result: "",
+        utcDateTime: "2026-06-17T17:00:00Z", // Wed Jun 17, 1:00 PM ET
+        venue: "NRG Stadium, Houston",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Houston"
+      },
+      {
+        id: 20,
+        teams: "USA vs. Australia",
+        result: "",
+        utcDateTime: "2026-06-19T19:00:00Z", // Fri Jun 19, 3:00 PM ET
+        venue: "Lumen Field, Seattle",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Seattle"
+      },
+      {
+        id: 21,
+        teams: "Mexico vs. South Korea",
+        result: "",
+        utcDateTime: "2026-06-19T02:00:00Z", // Thu Jun 18, 9:00 PM ET
+        venue: "Estadio Akron, Guadalajara",
+        hostTz: "America/Mexico_City",
+        hostCityLabel: "Guadalajara"
+      }
+    ]
+  },
+
+  /* ── ROUND OF 32 (June 28 – July 3) ─────────────────────── */
+  {
+    stage: "🔄 Round of 32",
+    matches: [
+      {
+        id: 30,
+        teams: "R32 Match 1 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-28T16:00:00Z", // Sun Jun 28, 12:00 PM ET
+        venue: "MetLife Stadium, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York"
+      },
+      {
+        id: 31,
+        teams: "R32 Match 2 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-28T19:00:00Z", // Sun Jun 28, 3:00 PM ET
+        venue: "AT&T Stadium, Arlington (Dallas)",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Dallas"
+      },
+      {
+        id: 32,
+        teams: "R32 Match 3 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-28T23:00:00Z", // Sun Jun 28, 7:00 PM ET
+        venue: "SoFi Stadium, Los Angeles",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Los Angeles"
+      },
+      {
+        id: 33,
+        teams: "R32 Match 4 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-29T16:00:00Z", // Mon Jun 29, 12:00 PM ET
+        venue: "NRG Stadium, Houston",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Houston"
+      },
+      {
+        id: 34,
+        teams: "R32 Match 5 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-29T21:00:00Z", // Mon Jun 29, 5:00 PM ET
+        venue: "Lincoln Financial Field, Philadelphia",
+        hostTz: "America/New_York",
+        hostCityLabel: "Philadelphia"
+      },
+      {
+        id: 35,
+        teams: "R32 Match 6 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-30T00:00:00Z", // Mon Jun 29, 8:00 PM ET
+        venue: "Hard Rock Stadium, Miami",
+        hostTz: "America/New_York",
+        hostCityLabel: "Miami"
+      },
+      {
+        id: 36,
+        teams: "R32 Match 7 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-30T16:00:00Z", // Tue Jun 30, 12:00 PM ET
+        venue: "Lumen Field, Seattle",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Seattle"
+      },
+      {
+        id: 37,
+        teams: "R32 Match 8 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-06-30T21:00:00Z", // Tue Jun 30, 5:00 PM ET
+        venue: "MetLife Stadium, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York"
+      },
+      {
+        id: 38,
+        teams: "R32 Match 9 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-01T16:00:00Z", // Wed Jul 1, 12:00 PM ET
+        venue: "Mercedes-Benz Stadium, Atlanta",
+        hostTz: "America/New_York",
+        hostCityLabel: "Atlanta"
+      },
+      {
+        id: 39,
+        teams: "R32 Match 10 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-01T21:00:00Z", // Wed Jul 1, 5:00 PM ET
+        venue: "BC Place, Vancouver",
+        hostTz: "America/Vancouver",
+        hostCityLabel: "Vancouver"
+      },
+      {
+        id: 40,
+        teams: "R32 Match 11 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-02T16:00:00Z", // Thu Jul 2, 12:00 PM ET
+        venue: "Arrowhead Stadium, Kansas City",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Kansas City"
+      },
+      {
+        id: 41,
+        teams: "R32 Match 12 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-02T21:00:00Z", // Thu Jul 2, 5:00 PM ET
+        venue: "Gillette Stadium, Foxborough (Boston)",
+        hostTz: "America/New_York",
+        hostCityLabel: "Boston"
+      },
+      {
+        id: 42,
+        teams: "R32 Match 13 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-03T16:00:00Z", // Fri Jul 3, 12:00 PM ET
+        venue: "NRG Stadium, Houston",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Houston"
+      },
+      {
+        id: 43,
+        teams: "R32 Match 14 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-03T21:00:00Z", // Fri Jul 3, 5:00 PM ET
+        venue: "Lincoln Financial Field, Philadelphia",
+        hostTz: "America/New_York",
+        hostCityLabel: "Philadelphia"
+      },
+      {
+        id: 44,
+        teams: "R32 Match 15 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-04T02:00:00Z", // Fri Jul 3, 10:00 PM ET (Jul 4 UTC)
+        venue: "AT&T Stadium, Arlington (Dallas)",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Dallas"
+      },
+      {
+        id: 45,
+        teams: "R32 Match 16 — Group Stage Winners",
+        result: "",
+        utcDateTime: "2026-07-04T00:00:00Z", // Fri Jul 3, 8:00 PM ET
+        venue: "BC Place, Vancouver",
+        hostTz: "America/Vancouver",
+        hostCityLabel: "Vancouver"
+      }
+    ]
+  },
+
+  /* ── ROUND OF 16 (July 4–7) ──────────────────────────────── */
+  {
+    stage: "🔶 Round of 16",
+    matches: [
+      {
+        id: 50,
+        teams: "R16 Match 1",
+        result: "",
+        utcDateTime: "2026-07-04T21:00:00Z", // Sat Jul 4, 5:00 PM ET
+        venue: "Lincoln Financial Field, Philadelphia",
+        hostTz: "America/New_York",
+        hostCityLabel: "Philadelphia"
+      },
+      {
+        id: 51,
+        teams: "R16 Match 2",
+        result: "",
+        utcDateTime: "2026-07-05T17:00:00Z", // Sun Jul 5, 1:00 PM ET
+        venue: "NRG Stadium, Houston",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Houston"
+      },
+      {
+        id: 52,
+        teams: "R16 Match 3",
+        result: "",
+        utcDateTime: "2026-07-05T20:00:00Z", // Sun Jul 5, 4:00 PM ET
+        venue: "MetLife Stadium, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York"
+      },
+      {
+        id: 53,
+        teams: "R16 Match 4",
+        result: "",
+        utcDateTime: "2026-07-06T17:00:00Z", // Mon Jul 6, 1:00 PM ET
+        venue: "SoFi Stadium, Los Angeles",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Los Angeles"
+      },
+      {
+        id: 54,
+        teams: "R16 Match 5",
+        result: "",
+        utcDateTime: "2026-07-06T20:00:00Z", // Mon Jul 6, 4:00 PM ET
+        venue: "Hard Rock Stadium, Miami",
+        hostTz: "America/New_York",
+        hostCityLabel: "Miami"
+      },
+      {
+        id: 55,
+        teams: "R16 Match 6",
+        result: "",
+        utcDateTime: "2026-07-07T17:00:00Z", // Tue Jul 7, 1:00 PM ET
+        venue: "Arrowhead Stadium, Kansas City",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Kansas City"
+      },
+      {
+        id: 56,
+        teams: "R16 Match 7",
+        result: "",
+        utcDateTime: "2026-07-07T16:00:00Z", // Tue Jul 7, 12:00 PM ET
+        venue: "Mercedes-Benz Stadium, Atlanta",
+        hostTz: "America/New_York",
+        hostCityLabel: "Atlanta"
+      },
+      {
+        id: 57,
+        teams: "R16 Match 8",
+        result: "",
+        utcDateTime: "2026-07-07T20:00:00Z", // Tue Jul 7, 4:00 PM ET
+        venue: "BC Place, Vancouver",
+        hostTz: "America/Vancouver",
+        hostCityLabel: "Vancouver"
+      }
+    ]
+  },
+
+  /* ── QUARTER-FINALS (July 9–11) ──────────────────────────── */
+  {
+    stage: "🔷 Quarter-Finals",
+    matches: [
+      {
+        id: 60,
+        teams: "QF 1 — R16 Winners",
+        result: "",
+        utcDateTime: "2026-07-09T20:00:00Z", // Thu Jul 9, 4:00 PM ET
+        venue: "Gillette Stadium, Foxborough (Boston)",
+        hostTz: "America/New_York",
+        hostCityLabel: "Boston"
+      },
+      {
+        id: 61,
+        teams: "QF 2 — R16 Winners",
+        result: "",
+        utcDateTime: "2026-07-10T19:00:00Z", // Fri Jul 10, 3:00 PM ET (noon local PT)
+        venue: "SoFi Stadium, Los Angeles",
+        hostTz: "America/Los_Angeles",
+        hostCityLabel: "Los Angeles"
+      },
+      {
+        id: 62,
+        teams: "QF 3 — R16 Winners",
+        result: "",
+        utcDateTime: "2026-07-11T21:00:00Z", // Sat Jul 11, 5:00 PM ET
+        venue: "Hard Rock Stadium, Miami",
+        hostTz: "America/New_York",
+        hostCityLabel: "Miami"
+      },
+      {
+        id: 63,
+        teams: "QF 4 — R16 Winners",
+        result: "",
+        utcDateTime: "2026-07-12T01:00:00Z", // Sat Jul 11, 9:00 PM ET (8:00 PM CT local)
+        venue: "Arrowhead Stadium, Kansas City",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Kansas City"
+      }
+    ]
+  },
+
+  /* ── SEMI-FINALS (July 14–15) ────────────────────────────── */
+  {
+    stage: "🥈 Semi-Finals",
+    matches: [
+      {
+        id: 70,
+        teams: "SF 1 — QF Winners",
+        result: "",
+        utcDateTime: "2026-07-14T19:00:00Z", // Tue Jul 14, 3:00 PM ET (2:00 PM CT local)
+        venue: "AT&T Stadium, Arlington (Dallas)",
+        hostTz: "America/Chicago",
+        hostCityLabel: "Dallas"
+      },
+      {
+        id: 71,
+        teams: "SF 2 — QF Winners",
+        result: "",
+        utcDateTime: "2026-07-15T19:00:00Z", // Wed Jul 15, 3:00 PM ET
+        venue: "Mercedes-Benz Stadium, Atlanta",
+        hostTz: "America/New_York",
+        hostCityLabel: "Atlanta"
+      }
+    ]
+  },
+
+  /* ── THIRD PLACE & FINAL ─────────────────────────────────── */
+  {
+    stage: "🏆 Third Place Match & The Final",
+    matches: [
+      {
+        id: 80,
+        teams: "Third Place Match — SF Losers",
+        result: "",
+        utcDateTime: "2026-07-18T21:00:00Z", // Sat Jul 18, 5:00 PM ET
+        venue: "Hard Rock Stadium, Miami",
+        hostTz: "America/New_York",
+        hostCityLabel: "Miami"
+      },
+      {
+        id: 99,
+        teams: "⭐ WORLD CUP FINAL ⭐",
+        result: "",
+        utcDateTime: "2026-07-19T19:00:00Z", // Sun Jul 19, 3:00 PM ET
+        venue: "MetLife Stadium, East Rutherford, New Jersey",
+        hostTz: "America/New_York",
+        hostCityLabel: "New York",
+        isFinal: true
+      }
+    ]
+  }
+];
+
+/* ─── Time utilities ────────────────────────────────────────── */
+function formatTime(date, tz) {
+  return date.toLocaleTimeString('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true });
+}
+function formatDate(date, tz) {
+  return date.toLocaleDateString('en-US', { timeZone: tz, weekday: 'short', month: 'short', day: 'numeric' });
+}
+function getTzAbbr(date, tz) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'short' }).formatToParts(date);
+  return (parts.find(p => p.type === 'timeZoneName') || {}).value || '';
+}
+
+/* ─── Render schedule ───────────────────────────────────────── */
+function renderSchedule() {
+  const userTz = document.getElementById('tzSelect').value;
+  const userRawLabel = document.getElementById('tzSelect').selectedOptions[0].text;
+  // strip emoji and extract city name before parenthesis
+  const cityName = userRawLabel.replace(/^[^\w\u00C0-\u024F]+/, '').split('(')[0].trim();
+  const container = document.getElementById('scheduleContainer');
+  container.innerHTML = '';
+
+  MATCHES.forEach(group => {
+    const section = document.createElement('div');
+    section.className = 'stage';
+    const title = document.createElement('div');
+    title.className = 'stage-title';
+    title.textContent = group.stage;
+    section.appendChild(title);
+
+    group.matches.forEach(match => {
+      const date = new Date(match.utcDateTime);
+      const hostTime  = formatTime(date, match.hostTz);
+      const hostDate  = formatDate(date, match.hostTz);
+      const hostAbbr  = getTzAbbr(date, match.hostTz);
+      const userTime  = formatTime(date, userTz);
+      const userDate  = formatDate(date, userTz);
+      const userAbbr  = getTzAbbr(date, userTz);
+
+      const card = document.createElement('div');
+      card.className = 'match-card' + (match.isFinal ? ' is-final' : '');
+
+      const resultHTML = match.result
+        ? `<span class="result-badge">✓ ${match.result}</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="match-teams">${match.teams}${resultHTML}</div>
+        <div class="match-meta">
+          <span>📍 ${match.venue}</span>
+        </div>
+        <div class="times-row">
+          <div class="time-chip">
+            <div class="chip-city">🏟 ${match.hostCityLabel} (Host)</div>
+            <div class="chip-time">${hostTime} <small style="font-size:.7rem;color:var(--white-dim)">${hostAbbr}</small></div>
+            <div class="chip-date">${hostDate}</div>
+          </div>
+          <div class="time-chip gold">
+            <div class="chip-city gold-text">📍 ${cityName}</div>
+            <div class="chip-time gold">${userTime} <small style="font-size:.7rem;color:var(--gold-light)">${userAbbr}</small></div>
+            <div class="chip-date">${userDate}</div>
+          </div>
+        </div>
+      `;
+      section.appendChild(card);
+    });
+    container.appendChild(section);
+  });
+}
+
+/* ─── Countdown to Final ────────────────────────────────────── */
+// Official: Sun Jul 19, 2026 at 3:00 PM EDT = 19:00 UTC
+const FINAL_UTC = new Date('2026-07-19T19:00:00Z');
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function updateCountdown() {
+  const diff = FINAL_UTC - new Date();
+  if (diff <= 0) {
+    ['cd-d','cd-h','cd-m','cd-s'].forEach(id => document.getElementById(id).textContent = '00');
+    return;
+  }
+  document.getElementById('cd-d').textContent = pad(Math.floor(diff / 86400000));
+  document.getElementById('cd-h').textContent = pad(Math.floor((diff % 86400000) / 3600000));
+  document.getElementById('cd-m').textContent = pad(Math.floor((diff % 3600000) / 60000));
+  document.getElementById('cd-s').textContent = pad(Math.floor((diff % 60000) / 1000));
+}
+
+/* ─── Init ──────────────────────────────────────────────────── */
+(function autoDetect() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const opt = document.querySelector(`#tzSelect option[value="${tz}"]`);
+    if (opt) document.getElementById('tzSelect').value = tz;
+  } catch(e) {}
+})();
+
+document.getElementById('tzSelect').addEventListener('change', renderSchedule);
+renderSchedule();
+updateCountdown();
+setInterval(updateCountdown, 1000);
+</script>
+</body>
+</html>
